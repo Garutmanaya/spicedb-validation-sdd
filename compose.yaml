@@ -1,0 +1,105 @@
+name: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}
+
+x-runtime-user: &runtime-user "${SPICEDB_RUNTIME_UID:?SPICEDB_RUNTIME_UID must be set}:${SPICEDB_RUNTIME_GID:?SPICEDB_RUNTIME_GID must be set}"
+x-ownership-labels: &ownership-labels
+  com.spicedb-validation.managed: "true"
+  com.spicedb-validation.project: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}
+
+services:
+  postgres:
+    image: ${SPICEDB_POSTGRES_IMAGE:-postgres:17.12}
+    container_name: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}-postgres
+    restart: unless-stopped
+    user: *runtime-user
+    labels: *ownership-labels
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/certs/postgres.cert.pem
+      - -c
+      - ssl_key_file=/run/certs/postgres.key.pem
+      - -c
+      - ssl_ca_file=/run/certs/ca.cert.pem
+      - -c
+      - hba_file=/etc/postgres/pg_hba.conf
+    environment:
+      POSTGRES_DB: ${SPICEDB_POSTGRES_ADMIN_DB:-postgres}
+      POSTGRES_USER: ${SPICEDB_POSTGRES_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+      SPICEDB_POSTGRES_DB: ${SPICEDB_POSTGRES_DB:-spicedb}
+      SPICEDB_POSTGRES_USER: ${SPICEDB_POSTGRES_USER:-spicedb}
+      PGPASSFILE: /run/secrets/pgpass
+    volumes:
+      - ${SPICEDB_DATA}:/var/lib/postgresql/data
+      - ${SPICEDB_CERTS}/postgres.cert.pem:/run/certs/postgres.cert.pem:ro
+      - ${SPICEDB_CERTS}/postgres.key.pem:/run/certs/postgres.key.pem:ro
+      - ${SPICEDB_CERTS}/ca.cert.pem:/run/certs/ca.cert.pem:ro
+      - ${SPICEDB_SECRETS}/postgres_admin_password:/run/secrets/postgres_admin_password:ro
+      - ${SPICEDB_SECRETS}/spicedb_db_password:/run/secrets/spicedb_db_password:ro
+      - ${SPICEDB_SECRETS}/pgpass:/run/secrets/pgpass:ro
+      - ${SPICEDB_CONFIG}/postgres/pg_hba.conf:/etc/postgres/pg_hba.conf:ro
+      - ${SPICEDB_CONFIG}/postgres/init-spicedb-role.sh:/docker-entrypoint-initdb.d/10-spicedb-role.sh:ro
+    networks:
+      - spicedb_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SPICEDB_POSTGRES_ADMIN_USER:-postgres} -d ${SPICEDB_POSTGRES_ADMIN_DB:-postgres} -h localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  spicedb-migrate:
+    image: ${SPICEDB_IMAGE:-authzed/spicedb:v1.57.0}
+    container_name: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}-migrate
+    restart: "no"
+    user: *runtime-user
+    labels: *ownership-labels
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ${SPICEDB_SECRETS}/spicedb_migrate.env
+    command: ["datastore", "migrate", "head"]
+    volumes:
+      - ${SPICEDB_CERTS}/ca.cert.pem:/run/certs/ca.cert.pem:ro
+      - ${SPICEDB_SECRETS}/pgpass:/run/secrets/pgpass:ro
+    networks:
+      - spicedb_net
+
+  spicedb:
+    image: ${SPICEDB_IMAGE:-authzed/spicedb:v1.57.0}
+    container_name: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}-spicedb
+    restart: unless-stopped
+    user: *runtime-user
+    labels: *ownership-labels
+    depends_on:
+      postgres:
+        condition: service_healthy
+      spicedb-migrate:
+        condition: service_completed_successfully
+    env_file:
+      - ${SPICEDB_SECRETS}/spicedb.env
+    command:
+      - serve
+      - --http-enabled
+      - --http-upstream-override-addr=localhost:50051
+      - --http-upstream-override-tls-cert-path=/run/certs/ca.cert.pem
+      - --metrics-enabled=false
+      - --telemetry-endpoint=
+    volumes:
+      - ${SPICEDB_CERTS}/ca.cert.pem:/run/certs/ca.cert.pem:ro
+      - ${SPICEDB_CERTS}/spicedb.cert.pem:/run/certs/spicedb.cert.pem:ro
+      - ${SPICEDB_CERTS}/spicedb.key.pem:/run/certs/spicedb.key.pem:ro
+      - ${SPICEDB_SECRETS}/pgpass:/run/secrets/pgpass:ro
+    ports:
+      - "${SPICEDB_LOOPBACK_ADDR:-127.0.0.1}:${SPICEDB_GRPC_PORT:-50051}:50051"
+      - "${SPICEDB_LOOPBACK_ADDR:-127.0.0.1}:${SPICEDB_HTTP_PORT:-8443}:8443"
+    networks:
+      - spicedb_net
+
+networks:
+  spicedb_net:
+    name: ${SPICEDB_PROJECT_NAME:-spicedb-validation-sdd}_net
+    driver: bridge
+    labels: *ownership-labels

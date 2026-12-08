@@ -1,0 +1,26 @@
+/** Synthetic authorization model for phase1-spicedb-validation. */
+
+definition user {}
+
+definition organization {
+  relation member: user
+  relation owner: user
+}
+
+caveat purchase_limit(max_cents int, amount_cents int, currency string) {
+  currency == "USD" && amount_cents > 0 && amount_cents <= max_cents
+}
+
+definition agent {
+  relation organization: organization
+  relation can_invoke: agent
+  permission invoke = can_invoke
+}
+
+definition airline_service {
+  relation organization: organization
+  relation searcher: user
+  relation purchaser: user | user with purchase_limit
+  permission search = searcher
+  permission purchase = purchaser
+}

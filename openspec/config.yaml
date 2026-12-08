@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Project: spicedb-validation-sdd (standalone SpiceDB authorization validation using synthetic identities).
+  Stack: Linux, Docker Compose, SpiceDB 1.57.0, PostgreSQL 17.12, Bash, Python 3.12+uv (only when needed), OpenSpec 2.3.0.
+  Architecture: standalone SpiceDB with persistent PostgreSQL; version-matched datastore migration before startup; native SpiceDB HTTPS and gRPC APIs; native relationship-based authorization and caveats only. No external authorization gateway or LLM integration.
+  Runtime config: external --env-file only; .env.example is contract. Required vars: SPICEDB_HOME, SPICEDB_CONFIG, SPICEDB_CERTS, SPICEDB_DATA, SPICEDB_SECRETS, SPICEDB_LOGS, SPICEDB_REPORTS, SPICEDB_STATE, SPICEDB_TMP. Generated runtime files live outside repo. No hardcoded deployment values or silent defaults. Validate config/paths before mutation. Never execute arbitrary shell expressions from config.
+  Security: TLS for all service network communications; verify cert chains and endpoint identity. PostgreSQL uses sslmode=verify-full and port is not published. SpiceDB API ports bind to loopback. Local CA and separate service certs; never mount CA private key into service containers. No plaintext secrets in Git/config/DSNs/args/logs/reports. Use PGPASSFILE with password-free PostgreSQL DSNs. OVR-001 (documented exception only): SpiceDB API key may be delivered from a secret file into server process environment. Fail closed on auth errors. No sudo and no host infrastructure changes. Record unsupported security mechanisms in issues.md.
+  Engineering: global conventions live in docs/standards/; capability requirements in OpenSpec specs; design decisions in design.md; implementation activities in tasks.md. Do not duplicate requirements or add out-of-scope functionality. Create implementation directories only when required.
+
+rules:
+  proposal:
+    - State scope, out-of-scope, and security/runtime constraints explicitly.
+    - Reference docs/standards/ for global conventions; do not restate them.
+  specs:
+    - Use GIVEN/WHEN/THEN scenarios with observable behavior.
+    - Cover positive, negative, and boundary authorization cases where applicable.
+  design:
+    - Capture decisions, trade-offs, and security controls; no implementation code.
+    - Include config validation, secret handling, and failure/rollback behavior.
+  tasks:
+    - Use small, verifiable tasks with explicit verification commands/outcomes.
+    - Include security and negative-path checks; no unrelated work.
+
+operations:
+  apply:
+    guidance:
+      - Validate config/paths before mutation; fail closed; preserve unrelated resources.
+      - Never log or commit secrets; record verification evidence under SPICEDB_REPORTS.
+  archive:
+    guidance:
+      - Confirm verification passed and unsupported mechanisms are recorded in issues.md.

@@ -1,0 +1,42 @@
+{
+  "organizations": [
+    "organization:travel-mobility",
+    "organization:inventory-replenishment"
+  ],
+  "agents": [
+    {
+      "id": "agent:travel-orchestrator",
+      "organization": "organization:travel-mobility"
+    },
+    {
+      "id": "agent:airline-agent",
+      "organization": "organization:travel-mobility"
+    },
+    {
+      "id": "agent:hotel-agent",
+      "organization": "organization:travel-mobility"
+    },
+    {
+      "id": "agent:inventory-orchestrator",
+      "organization": "organization:inventory-replenishment"
+    },
+    {
+      "id": "agent:supplier-agent",
+      "organization": "organization:inventory-replenishment"
+    }
+  ],
+  "users": [
+    "user:user-a",
+    "user:user-b",
+    "user:user-c"
+  ],
+  "resources": [
+    "airline_service:airline-search",
+    "airline_service:airline-booking",
+    "airline_service:restricted-search"
+  ],
+  "unknown_identities": [
+    "agent:unknown-agent",
+    "user:user-unknown"
+  ]
+}

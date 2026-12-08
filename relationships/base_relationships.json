@@ -1,0 +1,90 @@
+{
+  "relationships": [
+    {
+      "resource": "organization:travel-mobility",
+      "relation": "member",
+      "subject": "user:user-a"
+    },
+    {
+      "resource": "organization:travel-mobility",
+      "relation": "member",
+      "subject": "user:user-b"
+    },
+    {
+      "resource": "organization:travel-mobility",
+      "relation": "member",
+      "subject": "user:user-c"
+    },
+    {
+      "resource": "agent:travel-orchestrator",
+      "relation": "organization",
+      "subject": "organization:travel-mobility"
+    },
+    {
+      "resource": "agent:airline-agent",
+      "relation": "organization",
+      "subject": "organization:travel-mobility"
+    },
+    {
+      "resource": "agent:hotel-agent",
+      "relation": "organization",
+      "subject": "organization:travel-mobility"
+    },
+    {
+      "resource": "agent:inventory-orchestrator",
+      "relation": "organization",
+      "subject": "organization:inventory-replenishment"
+    },
+    {
+      "resource": "agent:supplier-agent",
+      "relation": "organization",
+      "subject": "organization:inventory-replenishment"
+    },
+    {
+      "resource": "agent:airline-agent",
+      "relation": "can_invoke",
+      "subject": "agent:travel-orchestrator"
+    },
+    {
+      "resource": "agent:hotel-agent",
+      "relation": "can_invoke",
+      "subject": "agent:travel-orchestrator"
+    },
+    {
+      "resource": "agent:supplier-agent",
+      "relation": "can_invoke",
+      "subject": "agent:inventory-orchestrator"
+    },
+    {
+      "resource": "airline_service:airline-search",
+      "relation": "searcher",
+      "subject": "user:user-a"
+    },
+    {
+      "resource": "airline_service:airline-search",
+      "relation": "searcher",
+      "subject": "user:user-b"
+    },
+    {
+      "resource": "airline_service:airline-search",
+      "relation": "searcher",
+      "subject": "user:user-c"
+    },
+    {
+      "resource": "airline_service:airline-booking",
+      "relation": "purchaser",
+      "subject": "user:user-a"
+    },
+    {
+      "resource": "airline_service:airline-booking",
+      "relation": "purchaser",
+      "subject": "user:user-b",
+      "caveat": {
+        "name": "purchase_limit",
+        "context": {
+          "max_cents": 500000
+        }
+      }
+    }
+  ]
+}
